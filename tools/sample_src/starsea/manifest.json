@@ -1,0 +1,12 @@
+{
+  "type": "content",
+  "minApiVersion": 1,
+  "id": "org.example.starsea",
+  "name": "星海书屋",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "icon": "@res/icon.png",
+  "screenshots": ["@res/icon.png"],
+  "locales": ["zh-CN"],
+  "runtime": { "entry": "@src/main.js" }
+}

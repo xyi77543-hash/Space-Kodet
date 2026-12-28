@@ -1,0 +1,13 @@
+# 忽略构建产物
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+# 构建时生成
+tools/sample_src/*/res/
+app/src/main/assets/

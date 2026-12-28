@@ -1,0 +1,12 @@
+{
+  "type": "content",
+  "minApiVersion": 1,
+  "id": "org.example.sea.cinema",
+  "name": "星海影院",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "icon": "@res/icon.png",
+  "screenshots": ["@res/banner-1.jpg", "@res/banner-2.jpg"],
+  "locales": ["zh-CN"],
+  "runtime": { "entry": "@src/main.js" }
+}
