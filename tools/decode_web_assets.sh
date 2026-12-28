@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p www
+python3 tools/fix_b64.py
 
 decode() {
   local name="$1"
