@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: build-space-apk
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Ensure web assets
-        run: bash tools/fetch_web_assets.sh
+        run: bash tools/decode_web_assets.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
