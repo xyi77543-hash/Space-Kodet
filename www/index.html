@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4'%3E%3Crect x='14' y='14' width='15' height='15' rx='4'/%3E%3Crect x='35' y='14' width='15' height='15' rx='4'/%3E%3Crect x='14' y='35' width='15' height='15' rx='4'/%3E%3Crect x='35' y='35' width='15' height='15' rx='4'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --panel:#f7f7f7; --tile:#f0f0f0; --ink:#111; --muted:#9b9b9b; --line:#ececec; --danger:#e5484d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:#efefef;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"HarmonyOS Sans SC","MiSans","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;}
+input{font:inherit;}
+[hidden]{display:none !important;}
+
+/* ===== 应用外框 ===== */
+.app{position:relative;width:100%;max-width:412px;height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;}
+@media (min-width:520px){ .app{box-shadow:0 24px 70px rgba(0,0,0,.14);} }
+
+/* ===== 顶栏 ===== */
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(26px + env(safe-area-inset-top)) 20px 0 21px;flex:none;}
+.brand{margin:0;font-size:22px;font-weight:500;letter-spacing:-0.3px;line-height:38px;color:#0a0a0a;}
+.top-actions{display:flex;align-items:center;gap:15px;}
+.icon-btn{width:37px;height:37px;border-radius:50%;background:#f6f6f6;display:grid;place-items:center;color:#111;transition:transform .15s ease, background .15s ease;}
+.icon-btn:active{background:#ececec;transform:scale(.94);}
+.icon-btn svg{width:18px;height:18px;display:block;}
+
+/* ===== 主面板 ===== */
+.stage{flex:1;min-height:0;padding:0 21px calc(14px + env(safe-area-inset-bottom));display:flex;margin-top:26px;}
+.panel{flex:1;min-height:0;background:var(--panel);border-radius:30px;padding:18px 18px 22px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.grid{display:flex;flex-wrap:wrap;gap:21px 21px;align-content:flex-start;}
+.tile{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;text-align:center;}
+.tile:active .tile-box{transform:scale(.95);background:#e9e9e9;}
+.tile-box{width:66px;height:66px;border-radius:23px;background:var(--tile);display:grid;place-items:center;transition:transform .16s ease, background .16s ease;}
+.tile-circle{width:44px;height:44px;border-radius:50%;background:#fff;overflow:hidden;position:relative;display:grid;place-items:center;flex:none;}
+.tile-circle .plus-ico{width:24px;height:24px;position:relative;z-index:1;}
+.tile-label{margin-top:11px;width:96px;font-size:12px;line-height:1.3;color:#171717;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.glyph{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;font-size:19px;letter-spacing:0;}
+.icon-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;background:#fff;}
+
+/* ===== 添加应用菜单 ===== */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.19);z-index:50;}
+.menu{position:absolute;z-index:60;width:130px;background:#fff;border-radius:25px;padding:10px 0;box-shadow:0 10px 34px rgba(0,0,0,.07);}
+.menu button{display:flex;align-items:center;width:100%;text-align:left;padding:0 23px;height:41px;font-size:13px;color:#9c9c9c;}
+.menu button:active{background:#f4f4f4;}
+
+/* ===== 弹层通用 ===== */
+.modal-root{position:absolute;inset:0;z-index:80;}
+.modal{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;}
+.modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.42);}
+.sheet{position:relative;background:#fff;border-radius:28px 28px 0 0;padding:8px 20px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow-y:auto;animation:sheetIn .28s cubic-bezier(.2,.85,.25,1);}
+.sheet-tall{max-height:90%;}
+@keyframes sheetIn{from{transform:translateY(26px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet-grip{width:38px;height:4px;border-radius:2px;background:#e5e5e5;margin:0 auto 16px;}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.sheet-head .sheet-title{margin:0;flex:1;}
+.sheet-title{font-size:19px;font-weight:600;letter-spacing:-0.2px;color:#111;margin:0 0 8px;}
+.sheet-title.small{font-size:15px;margin:0;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sheet-desc{font-size:13px;line-height:1.65;color:#8b8b8b;margin:0 0 14px;}
+.close-btn,.back-btn{width:34px;height:34px;border-radius:50%;background:#f5f5f5;display:grid;place-items:center;color:#333;flex:none;}
+.close-btn svg,.back-btn svg{width:17px;height:17px;display:block;}
+.field input{width:100%;height:50px;border-radius:16px;border:1px solid #ececec;background:#f7f7f7;padding:0 16px;font-size:15px;color:#111;outline:none;transition:border-color .15s ease, background .15s ease;}
+.field input:focus{border-color:#ccc;background:#fff;}
+.field input::placeholder{color:#b9b9b9;}
+.field input:disabled{opacity:.7;}
+.status-line{min-height:22px;margin-top:10px;font-size:12.5px;color:#8a8a8a;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.err{color:var(--danger);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+.err-box{background:#fff4f4;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.65;color:#b3383c;white-space:pre-wrap;word-break:break-word;}
+.bar{height:4px;border-radius:2px;background:#efefef;margin-top:10px;overflow:hidden;}
+.bar i{display:block;height:100%;width:0;background:#222;border-radius:2px;transition:width .2s ease;}
+.sheet-actions{display:flex;gap:10px;margin-top:18px;}
+.btn{flex:1;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500;transition:transform .12s ease, opacity .12s ease;}
+.btn:active{transform:scale(.98);}
+.btn:disabled{opacity:.55;}
+.btn.primary{background:#111;color:#fff;}
+.btn.ghost{background:#f4f4f4;color:#333;}
+.btn.danger{background:#fff0f0;color:var(--danger);}
+.btn.danger-solid{background:var(--danger);color:#fff;}
+.btn.sm{height:42px;font-size:14px;border-radius:14px;}
+
+/* ===== 安装确认 / 详情 ===== */
+.hero{display:flex;align-items:center;gap:14px;margin:2px 0 14px;}
+.app-icon{width:74px;height:74px;border-radius:24px;background:var(--tile);display:grid;place-items:center;flex:none;}
+.icon-circle{position:relative;overflow:hidden;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;}
+.icon-circle.lg{width:54px;height:54px;}
+.icon-circle.lg .glyph{font-size:24px;}
+.icon-circle.md{width:42px;height:42px;}
+.icon-circle.md .glyph{font-size:17px;}
+.icon-circle.sm{width:34px;height:34px;}
+.icon-circle.sm .glyph{font-size:14px;}
+.hero-info{min-width:0;flex:1;}
+.hero-name{font-size:19px;font-weight:600;letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hero-sub{font-size:12.5px;color:#8b8b8b;margin-top:4px;line-height:1.35;}
+.info-box{background:#f7f7f7;border-radius:16px;padding:3px 14px;margin-bottom:14px;}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;font-size:12.5px;line-height:1.5;}
+.kv + .kv{border-top:1px solid #ededed;}
+.kv span{color:#8b8b8b;flex:none;}
+.kv b{font-weight:500;color:#222;text-align:right;word-break:break-all;min-width:0;}
+.notice{background:#f3f6ff;color:#3560d8;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.6;margin-bottom:12px;}
+.warns{background:#fff8ec;color:#a46a13;border-radius:14px;padding:10px 13px;font-size:12px;line-height:1.65;margin-bottom:12px;}
+.section-title{font-size:13px;font-weight:600;color:#333;margin:16px 0 8px;display:flex;align-items:center;gap:6px;}
+.section-title .count{color:#a0a0a0;font-weight:400;}
+.readme-box{background:#f7f7f7;border-radius:16px;padding:13px 14px;font-size:13px;line-height:1.7;color:#333;overflow-wrap:anywhere;}
+.muted{color:#a4a4a4;}
+.empty{padding:34px 10px 26px;text-align:center;font-size:14px;color:#555;line-height:1.7;}
+.empty span{font-size:12.5px;color:#9b9b9b;}
+.hint{font-size:11.5px;color:#a5a5a5;line-height:1.6;margin-top:14px;}
+
+/* ===== 我的空间 ===== */
+.ms-summary{display:flex;gap:12px;margin:4px 0 16px;}
+.ms-stat{flex:1;background:#f7f7f7;border-radius:18px;padding:14px 16px;}
+.ms-stat b{display:block;font-size:20px;font-weight:600;letter-spacing:-0.3px;}
+.ms-stat span{display:block;font-size:12px;color:#8f8f8f;margin-top:4px;}
+.app-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #f2f2f2;cursor:pointer;}
+.app-row-info{flex:1;min-width:0;}
+.app-row-name{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.app-row-meta{font-size:12px;color:#979797;margin-top:3px;}
+.link-danger{font-size:13px;color:var(--danger);padding:8px 6px;flex:none;}
+
+/* ===== 文件列表 / 源码查看 ===== */
+.file-list{display:flex;flex-direction:column;gap:6px;}
+.file-row{display:flex;align-items:center;gap:8px;background:#f7f7f7;border-radius:12px;padding:10px 12px;text-align:left;font-size:12.5px;width:100%;}
+.file-row:active{background:#f0f0f0;}
+.file-name{flex:1;min-width:0;word-break:break-all;color:#333;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;}
+.file-size{color:#9c9c9c;font-size:11.5px;flex:none;}
+.badge{font-size:10.5px;color:#fff;background:#111;border-radius:6px;padding:1px 6px;flex:none;font-weight:500;}
+.file-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#8c8c8c;margin:0 0 12px;word-break:break-all;}
+.code-view{margin:0;background:#f7f7f7;border-radius:16px;padding:14px;font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#2b2b2b;}
+.img-preview{background:#f7f7f7;border-radius:16px;padding:16px;display:grid;place-items:center;}
+.img-preview img{max-width:100%;border-radius:10px;}
+.file-actions{display:flex;gap:10px;margin-bottom:14px;}
+
+/* ===== Markdown ===== */
+.md p{margin:0 0 9px;}
+.md p:last-child{margin-bottom:0;}
+.md-h{font-weight:600;color:#111;margin:10px 0 6px;}
+.md-h:first-child{margin-top:0;}
+.md-h1{font-size:18px;}
+.md-h2{font-size:16px;}
+.md-h3{font-size:14.5px;}
+.md-h4{font-size:13.5px;}
+.md-ul,.md-ol{margin:4px 0 9px;padding-left:19px;}
+.md-ul li,.md-ol li{margin:3px 0;}
+.md-q{margin:6px 0;padding:2px 0 2px 10px;border-left:3px solid #dcdcdc;color:#777;}
+.md-hr{border:0;border-top:1px solid #e7e7e7;margin:12px 0;}
+.md-code{background:#fff;border:1px solid #eaeaea;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0;}
+.md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#fff;border:1px solid #e9e9e9;border-radius:5px;padding:1px 5px;}
+.md-code code{background:none;border:0;padding:0;}
+.md-img{max-width:100%;border-radius:10px;display:block;margin:8px 0;}
+.md-a{color:#2f6bff;text-decoration:none;}
+.md-img-alt{color:#999;font-size:12px;}
+.about-md{font-size:13px;line-height:1.75;color:#333;}
+
+/* ===== 加载 / 轻提示 ===== */
+.loading-cover{position:absolute;inset:0;z-index:95;background:rgba(255,255,255,.55);display:grid;place-items:center;}
+.loading-card{background:#fff;border-radius:20px;padding:18px 22px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:#333;box-shadow:0 16px 44px rgba(0,0,0,.12);}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid #e0e0e0;border-top-color:#222;animation:spin .8s linear infinite;flex:none;}
+.spinner.sm{width:13px;height:13px;border-width:1.8px;}
+.spinner.light{border-color:rgba(255,255,255,.35);border-top-color:#fff;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.toast{position:absolute;left:50%;bottom:136px;transform:translate(-50%, 8px);background:rgba(24,24,24,.93);color:#fff;font-size:13px;padding:10px 17px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;z-index:99;max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1 class="brand">Space</h1>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" data-action="open-about" aria-label="Kodet 包格式说明">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg>
+      </button>
+      <button type="button" class="icon-btn" data-action="share" aria-label="分享">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="17.5" cy="5.5" r="2.2"/><circle cx="6.5" cy="12" r="2.2"/><circle cx="17.5" cy="18.5" r="2.2"/><path d="M8.4 10.9l7.2-4.1.8 1.4-7.2 4.1zM8.4 13.1l7.2 4.1.8-1.4-7.2-4.1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="panel" aria-label="应用空间">
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <div class="dim" id="dim" data-action="close-menu" hidden></div>
+  <div class="menu" id="menu" hidden>
+    <button type="button" data-action="open-url">URL 包地址</button>
+    <button type="button" data-action="pick-local">本地包选择</button>
+  </div>
+
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <div class="loading-cover" id="loading" hidden>
+    <div class="loading-card"><span class="spinner"></span><span id="loadingText">处理中…</span></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="fileInput" accept=".kod,.zip,application/zip,application/x-zip-compressed,application/octet-stream" hidden>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+ * Space · Kodet (.kod) 导入壳
+ * 依据 https://flome.cool/kodet/ 开发文档实现：
+ *   .kod = ZIP(manifest.json + src/ + res/ + 可选 README.md / LICENSE)
+ * 本页实现 Space 的「添加应用 → URL 包地址 / 本地包选择」导入、校验、
+ * 安装确认、本地存储（IndexedDB）、我的空间与包内文件/源码查看。
+ * ===================================================================== */
+
+var HOST_API_VERSION = 1;
+var LIMITS = {
+  MAX_PACKAGE: 256 * 1024 * 1024,
+  MAX_FILES: 4096,
+  MAX_FILE: 64 * 1024 * 1024,
+  MAX_EXPANDED: 128 * 1024 * 1024,
+  MAX_PATH: 1024,
+  MAX_DEPTH: 32,
+  MAX_MANIFEST: 256 * 1024,
+  MAX_MODULE: 2 * 1024 * 1024,
+  MAX_SRC_TOTAL: 16 * 1024 * 1024,
+  MAX_MODULES: 512,
+  MAX_README: 1024 * 1024
+};
+var MIME = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',bmp:'image/bmp',ico:'image/x-icon',avif:'image/avif'};
+var TEXT_EXT = ['js','mjs','json','md','txt','html','htm','css','svg','xml','yml','yaml','csv','log'];
+var PALETTES = [['#5b8cff','#8f5cff'],['#ff7a59','#ff4d8d'],['#10b981','#0ea5e9'],['#f59e0b','#ef4444'],['#6366f1','#22d3ee'],['#ec4899','#8b5cf6']];
+
+var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg>';
+
+/* ===================== 基础工具 ===================== */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtBytes(n){
+  if(!isFinite(n) || n < 0) return '0 B';
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+  if(n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+}
+function fmtTime(ts){
+  try {
+    var d = new Date(ts), p = function(n){ return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch(e){ return ''; }
+}
+function mimeOf(path){
+  var ext = (String(path).split('.').pop() || '').toLowerCase();
+  return MIME[ext] || null;
+}
+function paletteFor(str){
+  var h = 0, s = String(str || '');
+  for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return PALETTES[h % PALETTES.length];
+}
+function packageRefToPath(ref){
+  if(typeof ref !== 'string' || !ref) return null;
+  var s = ref.startsWith('@') ? ref.slice(1) : ref;
+  if(s.indexOf('\\') >= 0 || s.indexOf('\0') >= 0) return null;
+  var segs = s.split('/');
+  for(var i = 0; i < segs.length; i++){
+    if(!segs[i] || segs[i] === '.' || segs[i] === '..') return null;
+  }
+  return s;
+}
+function shortUrl(u){
+  try { var x = new URL(u); return x.host + (x.pathname && x.pathname !== '/' ? x.pathname : ''); } catch(e){ return u; }
+}
+function KodError(msg){ this.name = 'KodError'; this.message = msg; this.stack = (new Error(msg)).stack; }
+KodError.prototype = Object.create(Error.prototype);
+KodError.prototype.constructor = KodError;
+function fail(msg){ throw new KodError(msg); }
+
+/* ===================== 状态 & DOM ===================== */
+var appEl = $('#app'), gridEl = $('#grid'), modalRoot = $('#modalRoot');
+var S = {
+  apps: [],
+  menuOpen: false,
+  modal: null,
+  loading: false
+};
+var blobUrls = new Map();   // 已安装记录的文件预览 / 图标 Blob URL
+var db = null;
+var memApps = new Map();    // IndexedDB 不可用时的内存兜底
+var toastTimer = null;
+
+/* ===================== IndexedDB ===================== */
+function openDB(){
+  return new Promise(function(resolve, reject){
+    if(typeof indexedDB === 'undefined'){ reject(new Error('no indexedDB')); return; }
+    var req;
+    try { req = indexedDB.open('space-kodet-db', 1); } catch(e){ reject(e); return; }
+    req.onupgradeneeded = function(){
+      var d = req.result;
+      if(!d.objectStoreNames.contains('apps')) d.createObjectStore('apps', {keyPath: 'id'});
+    };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error || new Error('IndexedDB 打开失败')); };
+    req.onblocked = function(){ reject(new Error('IndexedDB 被占用')); };
+  });
+}
+function idbRequest(r){
+  return new Promise(function(resolve, reject){
+    r.onsuccess = function(){ resolve(r.result); };
+    r.onerror = function(){ reject(r.error || new Error('IndexedDB 请求失败')); };
+  });
+}
+function initDB(){
+  return openDB().then(function(d){ db = d; }).catch(function(){ db = null; });
+}
+function dbAllApps(){
+  if(!db) return Promise.resolve(Array.from(memApps.values()));
+  var tx = db.transaction('apps', 'readonly');
+  return idbRequest(tx.objectStore('apps').getAll());
+}
+function dbPutApp(rec){
+  if(!db){ memApps.set(rec.id, rec); return Promise.resolve(); }
+  return new Promise(function(resolve, reject){
+    var tx;
+    try { tx = db.transaction('apps', 'readwrite'); } catch(e){ reject(e); return; }
+    tx.oncomplete = function(){ resolve(); };
+    tx.onerror = function(){ reject(tx.error || new Error('保存失败')); };
+    tx.onabort = function(){ reject(tx.error || new Error('保存被中止')); };
+    try { tx.objectStore('apps').put(rec); } catch(e){ reject(e); }
+  });
+}
+function dbDeleteApp(id){
+  if(!db){ memApps.delete(id); return Promise.resolve(); }
+  return new Promise(function(resolve, reject){
+    var tx;
+    try { tx = db.transaction('apps', 'readwrite'); } catch(e){ reject(e); return; }
+    tx.oncomplete = function(){ resolve(); };
+    tx.onerror = function(){ reject(tx.error || new Error('删除失败')); };
+    tx.onabort = function(){ reject(tx.error || new Error('删除被中止')); };
+    try { tx.objectStore('apps').delete(id); } catch(e){ reject(e); }
+  });
+}
+function refreshApps(){
+  return dbAllApps().then(function(list){
+    list.sort(function(a, b){ return (a.installedAt || 0) - (b.installedAt || 0); });
+    S.apps = list;
+  }).catch(function(){
+    S.apps.sort(function(a, b){ return (a.installedAt || 0) - (b.installedAt || 0); });
+  });
+}
+
+/* ===================== 文件 URL / 图标 ===================== */
+function fileDataOf(item, path){
+  if(!item || !item.files) return null;
+  for(var i = 0; i < item.files.length; i++){
+    if(item.files[i].path === path) return item.files[i].data;
+  }
+  return null;
+}
+function fileUrl(item, path){
+  var data = fileDataOf(item, path);
+  if(!data) return null;
+  var mime = mimeOf(path) || 'application/octet-stream';
+  if(item._isPkg){
+    if(!item.urls) item.urls = new Map();
+    if(!item.urls.has(path)){
+      item.urls.set(path, URL.createObjectURL(new Blob([data], {type: mime})));
+    }
+    return item.urls.get(path);
+  }
+  var key = item.id + '::' + path;
+  if(blobUrls.has(key)) return blobUrls.get(key);
+  var url = URL.createObjectURL(new Blob([data], {type: mime}));
+  blobUrls.set(key, url);
+  return url;
+}
+function revokeRecordUrls(id){
+  Array.from(blobUrls.keys()).forEach(function(k){
+    if(k.indexOf(id + '::') === 0){
+      try { URL.revokeObjectURL(blobUrls.get(k)); } catch(e){}
+      blobUrls.delete(k);
+    }
+  });
+}
+function revokePkgUrls(pkg){
+  if(pkg && pkg.urls){
+    pkg.urls.forEach(function(u){ try { URL.revokeObjectURL(u); } catch(e){} });
+    pkg.urls.clear();
+  }
+}
+function iconUrlFor(item){
+  if(!item._isPkg && item._iconUrl !== undefined) return item._iconUrl;
+  var icon = item.manifest && item.manifest.icon;
+  var url = null;
+  if(typeof icon === 'string'){
+    if(/^https?:\/\//i.test(icon)) url = icon;
+    else {
+      var p = packageRefToPath(icon);
+      if(p) url = fileUrl(item, p);
+    }
+  }
+  if(!item._isPkg) item._iconUrl = url;
+  return url;
+}
+function iconInner(item){
+  var name = (item && item.name) || '';
+  var id = (item && item.manifest && item.manifest.id) || (item && item.id) || name;
+  var url = item ? iconUrlFor(item) : null;
+  var ch = Array.from(String(name).trim())[0] || 'A';
+  var pal = paletteFor(id);
+  var html = '<div class="glyph" style="background:linear-gradient(135deg,' + pal[0] + ',' + pal[1] + ')">' + esc(ch) + '</div>';
+  if(url) html += '<img class="icon-img" src="' + esc(url) + '" alt="" onerror="this.remove()">';
+  return html;
+}
+
+/* ===================== ZIP 解析 ===================== */
+var crcTable = null;
+function crc32(u8){
+  if(!crcTable){
+    crcTable = new Uint32Array(256);
+    for(var n = 0; n < 256; n++){
+      var c = n;
+      for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+  }
+  var crc = 0xFFFFFFFF;
+  for(var i = 0; i < u8.length; i++) crc = crcTable[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function inflateRaw(bytes){
+  if(typeof DecompressionStream === 'undefined'){
+    return Promise.reject(new KodError('当前浏览器不支持 deflate 解压，请换用新版 Chrome / 系统浏览器'));
+  }
+  try {
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  } catch(e){
+    return Promise.reject(new KodError('解压失败：' + (e && e.message || e)));
+  }
+}
+function readZip(bytes){
+  var len = bytes.byteLength;
+  if(len < 22) fail('不是有效的 .kod 安装包（文件太小）');
+  if(!(bytes[0] === 0x50 && bytes[1] === 0x4B)) fail('不是有效的 .kod 安装包（缺少 ZIP 文件头，可能不是 ZIP 文件）');
+  var dv = new DataView(bytes.buffer, bytes.byteOffset, len);
+  var eocd = -1, minPos = Math.max(0, len - 22 - 65535);
+  for(var i = len - 22; i >= minPos; i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) fail('不是有效的 .kod 安装包（找不到 ZIP 目录）');
+  if(dv.getUint16(eocd + 4, true) !== 0 || dv.getUint16(eocd + 6, true) !== 0) fail('不支持分卷 ZIP 安装包');
+  var total = dv.getUint16(eocd + 10, true);
+  var cdSize = dv.getUint32(eocd + 12, true);
+  var cdOffset = dv.getUint32(eocd + 16, true);
+  if(total === 0xFFFF || cdOffset === 0xFFFFFFFF || cdSize === 0xFFFFFFFF) fail('暂不支持 ZIP64 格式的安装包');
+  if(cdOffset + cdSize > len) fail('ZIP 目录超出文件范围，安装包可能已损坏');
+  var td = new TextDecoder('utf-8', {fatal: true});
+  var entries = [], p = cdOffset, filesCount = 0, totalDeclared = 0, seen = new Set();
+  var jobs = [];
+
+  for(var idx = 0; idx < total; idx++){
+    if(p + 46 > len || dv.getUint32(p, true) !== 0x02014b50) fail('ZIP 目录损坏');
+    var flags = dv.getUint16(p + 8, true);
+    var method = dv.getUint16(p + 10, true);
+    var crc = dv.getUint32(p + 16, true);
+    var csize = dv.getUint32(p + 20, true);
+    var usize = dv.getUint32(p + 24, true);
+    var nameLen = dv.getUint16(p + 28, true);
+    var extraLen = dv.getUint16(p + 30, true);
+    var commentLen = dv.getUint16(p + 32, true);
+    var localOff = dv.getUint32(p + 42, true);
+    var nameStart = p + 46;
+    if(nameStart + nameLen > len) fail('ZIP 目录损坏');
+    var rawName;
+    try { rawName = td.decode(bytes.subarray(nameStart, nameStart + nameLen)); }
+    catch(e){ fail('安装包内文件名不是有效的 UTF-8 编码'); }
+    p = nameStart + nameLen + extraLen + commentLen;
+
+    if(flags & 0x1) fail('不支持带密码的 ZIP 安装包');
+    if(rawName.indexOf('\0') >= 0 || rawName.indexOf('\\') >= 0 || rawName.charAt(0) === '/' || /^[A-Za-z]:/.test(rawName)) fail('包内路径不合法：' + rawName);
+    var isDir = rawName.charAt(rawName.length - 1) === '/';
+    var clean = isDir ? rawName.slice(0, -1) : rawName;
+    if(!clean) fail('包内存在空路径');
+    if(clean.length > LIMITS.MAX_PATH) fail('包内路径超过 ' + LIMITS.MAX_PATH + ' 字符上限');
+    var segs = clean.split('/');
+    if(segs.length > LIMITS.MAX_DEPTH) fail('包内目录层数超过 ' + LIMITS.MAX_DEPTH + ' 层上限');
+    for(var s = 0; s < segs.length; s++){
+      if(!segs[s] || segs[s] === '.' || segs[s] === '..') fail('包内路径不合法：' + rawName);
+      if(segs[s].charAt(0) === '.') fail('安装包内不允许包含隐藏文件：' + rawName);
+    }
+    var norm = segs.join('/').normalize('NFC');
+    var lower = norm.toLowerCase();
+    if(seen.has(lower)) fail('包内存在重复路径：' + norm);
+    seen.add(lower);
+    if(isDir) continue;
+
+    if(method !== 0 && method !== 8) fail('不支持的 ZIP 压缩方式（' + method + '）：' + norm);
+    if(usize > LIMITS.MAX_FILE) fail('文件超过 64 MiB 上限：' + norm);
+    totalDeclared += usize;
+    if(totalDeclared > LIMITS.MAX_EXPANDED) fail('安装包展开后超过 128 MiB 上限');
+    filesCount++;
+    if(filesCount > LIMITS.MAX_FILES) fail('安装包内文件数量超过 ' + LIMITS.MAX_FILES + ' 个上限');
+
+    if(localOff + 30 > len || dv.getUint32(localOff, true) !== 0x04034b50) fail('ZIP 文件头损坏：' + norm);
+    var lNameLen = dv.getUint16(localOff + 26, true);
+    var lExtraLen = dv.getUint16(localOff + 28, true);
+    var dataStart = localOff + 30 + lNameLen + lExtraLen;
+    var dataEnd = dataStart + csize;
+    if(dataEnd > len) fail('ZIP 数据超出文件范围：' + norm);
+    var comp = bytes.subarray(dataStart, dataEnd);
+
+    if(method === 0){
+      if(csize !== usize) fail('ZIP 校验失败（大小不符）：' + norm);
+      var stored = comp.slice();
+      if(crc32(stored) !== (crc >>> 0)) fail('ZIP 校验失败（CRC32 不符）：' + norm);
+      entries.push({path: norm, size: usize, data: stored});
+    } else {
+      jobs.push({norm: norm, comp: comp.slice(), usize: usize, crc: crc >>> 0});
+    }
+  }
+
+  return jobs.reduce(function(chain, job){
+    return chain.then(function(){
+      return inflateRaw(job.comp).then(function(data){
+        if(data.byteLength !== job.usize) fail('ZIP 校验失败（解压大小不符）：' + job.norm);
+        if(crc32(data) !== job.crc) fail('ZIP 校验失败（CRC32 不符）：' + job.norm);
+        entries.push({path: job.norm, size: job.usize, data: data});
+      });
+    });
+  }, Promise.resolve()).then(function(){
+    entries.sort(function(a, b){ return a.path < b.path ? -1 : (a.path > b.path ? 1 : 0); });
+    return entries;
+  });
+}
+
+/* ===================== 清单 & 包校验 ===================== */
+function decodeUtf8Strict(bytes, label){
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
+  catch(e){ fail('「' + label + '」不是有效的 UTF-8 文本'); }
+}
+function resolveName(manifest){
+  var name = manifest.name;
+  var i18n = manifest.i18n;
+  if(!i18n || typeof i18n !== 'object') return name;
+  var nav = '';
+  try { nav = navigator.language || 'zh-CN'; } catch(e){ nav = 'zh-CN'; }
+  var cands = [nav, String(nav).split('-')[0], 'zh-CN', 'zh'];
+  var keys = Object.keys(i18n);
+  for(var i = 0; i < cands.length; i++){
+    var c = String(cands[i] || '').toLowerCase();
+    for(var k = 0; k < keys.length; k++){
+      if(keys[k].toLowerCase() === c){
+        var entry = i18n[keys[k]];
+        if(entry && typeof entry.name === 'string' && entry.name) return entry.name;
+      }
+    }
+  }
+  return name;
+}
+function parseKod(bytes, meta){
+  meta = meta || {};
+  if(!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
+  if(bytes.byteLength > LIMITS.MAX_PACKAGE) fail('安装包超过 256 MiB 上限');
+  if(bytes.byteLength < 22) fail('不是有效的 .kod 安装包（文件太小）');
+
+  return readZip(bytes).then(function(entries){
+    var fileMap = new Map();
+    entries.forEach(function(e){ fileMap.set(e.path, e); });
+
+    /* ---- 根目录 manifest.json ---- */
+    if(!fileMap.has('manifest.json')){
+      var nested = entries.some(function(e){ return /^[^\/]+\/manifest\.json$/.test(e.path); });
+      if(nested) fail('压缩包根目录缺少 manifest.json：请进入应用文件夹后，选中包内文件再压缩（不要把外层文件夹一起打包）');
+      fail('安装包根目录缺少 manifest.json，不是有效的 Kodet 应用包');
+    }
+    var manifestFile = fileMap.get('manifest.json');
+    if(manifestFile.size > LIMITS.MAX_MANIFEST) fail('manifest.json 超过 256 KiB 上限');
+    var manifestText = decodeUtf8Strict(manifestFile.data, 'manifest.json').replace(/^\uFEFF/, '');
+    var manifest;
+    try { manifest = JSON.parse(manifestText); }
+    catch(e){ fail('manifest.json 不是有效的 JSON：' + e.message); }
+    if(!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) fail('manifest.json 顶层必须是一个 JSON 对象');
+
+    /* ---- 清单字段（按《清单与更新》校验） ---- */
+    function isStr(v){ return typeof v === 'string' && v.length > 0; }
+    function refPath(ref, what){
+      if(typeof ref !== 'string' || !ref) fail(what + ' 必须是非空字符串');
+      if(ref.charAt(0) !== '@') fail(what + ' 必须是 @src/ 或 @res/ 开头的包内引用');
+      var p = packageRefToPath(ref);
+      if(!p) fail(what + ' 引用路径不合法：' + ref);
+      if(!fileMap.has(p)) fail(what + ' 引用的文件不存在：' + ref);
+      return p;
+    }
+    if(manifest.type !== 'content') fail('仅支持内容应用：manifest.type 必须为 "content"');
+    if(!Number.isSafeInteger(manifest.minApiVersion) || manifest.minApiVersion < 1) fail('manifest.minApiVersion 必须是正整数');
+    if(manifest.minApiVersion > HOST_API_VERSION) fail('此应用需要 Kodet API v' + manifest.minApiVersion + '，当前宿主仅支持 API v' + HOST_API_VERSION + '，无法安装');
+    if(!isStr(manifest.id) || manifest.id !== manifest.id.trim() || /[\u0000-\u001f\u007f]/.test(manifest.id)) fail('manifest.id 必须是非空、无首尾空白的字符串');
+    if(manifest.id.length > 256) fail('manifest.id 过长');
+    if(!isStr(manifest.name)) fail('manifest.name 必须是非空字符串');
+    if(!Number.isSafeInteger(manifest.versionCode) || manifest.versionCode < 1) fail('manifest.versionCode 必须是正整数');
+    if(!isStr(manifest.versionName)) fail('manifest.versionName 必须是非空字符串');
+    if(!Array.isArray(manifest.locales) || manifest.locales.length === 0) fail('manifest.locales 必须是非空数组');
+    var seenLoc = new Set();
+    for(var li = 0; li < manifest.locales.length; li++){
+      var loc = manifest.locales[li];
+      if(typeof loc !== 'string' || !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(loc)) fail('manifest.locales 包含不合法的语言标签');
+      if(seenLoc.has(loc.toLowerCase())) fail('manifest.locales 语言标签不能重复');
+      seenLoc.add(loc.toLowerCase());
+    }
+    if(!manifest.runtime || typeof manifest.runtime !== 'object' || Array.isArray(manifest.runtime)) fail('manifest.runtime 必须是对象');
+    if(!isStr(manifest.runtime.entry)) fail('manifest.runtime.entry 必须是 @src/ 下的 .js/.mjs 入口');
+    if(manifest.runtime.entry.indexOf('@src/') !== 0) fail('manifest.runtime.entry 必须是 @src/ 下的入口文件');
+    if(!/\.(js|mjs)$/.test(manifest.runtime.entry)) fail('manifest.runtime.entry 必须是 .js 或 .mjs 文件');
+    refPath(manifest.runtime.entry, 'manifest.runtime.entry');
+
+    if(manifest.update !== undefined){
+      var up = manifest.update;
+      if(!up || typeof up !== 'object' || Array.isArray(up)) fail('manifest.update 必须是对象');
+      var hasEntry = up.entry !== undefined, hasUrl = up.url !== undefined;
+      if(hasEntry === hasUrl) fail('manifest.update 必须且只能提供 entry 或 url 之一');
+      if(hasEntry){
+        if(typeof up.entry !== 'string' || up.entry.indexOf('@src/') !== 0 || !/\.(js|mjs)$/.test(up.entry)) fail('manifest.update.entry 必须是 @src/ 下的 .js/.mjs 文件');
+        refPath(up.entry, 'manifest.update.entry');
+      } else {
+        var uurl;
+        try { uurl = new URL(up.url); } catch(e){ fail('manifest.update.url 不是有效的 URL'); }
+        if(!/^https?:$/.test(uurl.protocol)) fail('manifest.update.url 必须是 http(s) 地址');
+        if(uurl.username || uurl.password) fail('manifest.update.url 不能包含账号密码');
+        if(uurl.hash) fail('manifest.update.url 不能包含 # 片段');
+      }
+    }
+
+    var iconPath = null;
+    if(manifest.icon !== undefined){
+      if(typeof manifest.icon !== 'string' || !manifest.icon) fail('manifest.icon 必须是非空字符串');
+      if(/^https?:\/\//i.test(manifest.icon)){ /* 允许网络图标 */ }
+      else if(manifest.icon.charAt(0) === '@') iconPath = refPath(manifest.icon, 'manifest.icon');
+      else fail('manifest.icon 必须是 @res/、@src/ 包内地址或 http(s) 地址');
+    }
+    if(manifest.screenshots !== undefined){
+      if(!Array.isArray(manifest.screenshots)) fail('manifest.screenshots 必须是数组');
+      for(var si = 0; si < manifest.screenshots.length; si++){
+        var sc = manifest.screenshots[si];
+        if(typeof sc !== 'string' || sc.indexOf('@res/') !== 0) fail('manifest.screenshots 每项必须是 @res/ 包内图片');
+        refPath(sc, 'manifest.screenshots');
+      }
+    }
+    if(manifest.i18n !== undefined){
+      if(!manifest.i18n || typeof manifest.i18n !== 'object' || Array.isArray(manifest.i18n)) fail('manifest.i18n 必须是对象');
+      var i18nKeys = new Set();
+      var i18nNames = Object.keys(manifest.i18n);
+      for(var ik = 0; ik < i18nNames.length; ik++){
+        var key = i18nNames[ik], val = manifest.i18n[key];
+        if(!key || i18nKeys.has(key.toLowerCase())) fail('manifest.i18n 语言键不能为空或仅大小写不同');
+        i18nKeys.add(key.toLowerCase());
+        if(!val || typeof val !== 'object' || Array.isArray(val)) fail('manifest.i18n["' + key + '"] 必须是对象');
+        var vkeys = Object.keys(val);
+        for(var vk = 0; vk < vkeys.length; vk++) if(vkeys[vk] !== 'name') fail('manifest.i18n["' + key + '"] 只允许 name 字段');
+        if(val.name !== undefined && !isStr(val.name)) fail('manifest.i18n["' + key + '"].name 必须是非空字符串');
+      }
+    }
+    if(manifest.linkHandlers !== undefined){
+      if(!Array.isArray(manifest.linkHandlers) || manifest.linkHandlers.length > 64) fail('manifest.linkHandlers 必须是最多 64 条的数组');
+      var hidSet = new Set();
+      for(var hi = 0; hi < manifest.linkHandlers.length; hi++){
+        var h = manifest.linkHandlers[hi];
+        if(!h || typeof h !== 'object' || Array.isArray(h)) fail('linkHandlers 每项必须是对象');
+        if(typeof h.scheme !== 'string' || !/^[A-Za-z][A-Za-z0-9+.\-]{0,63}$/.test(h.scheme)) fail('linkHandlers.scheme 不合法');
+        if(h.host !== undefined && (typeof h.host !== 'string' || h.host.length > 253)) fail('linkHandlers.host 不合法');
+        if(h.path !== undefined && h.pathPrefix !== undefined) fail('linkHandlers 的 path 与 pathPrefix 不能同时填写');
+        if(h.path !== undefined && (typeof h.path !== 'string' || h.path.charAt(0) !== '/' || h.path.length > 2048)) fail('linkHandlers.path 不合法');
+        if(h.pathPrefix !== undefined && (typeof h.pathPrefix !== 'string' || h.pathPrefix.charAt(0) !== '/' || h.pathPrefix.length > 2048)) fail('linkHandlers.pathPrefix 不合法');
+        if(h.id !== undefined){
+          if(typeof h.id !== 'string' || !h.id || h.id !== h.id.trim() || h.id.length > 128) fail('linkHandlers.id 不合法');
+          if(hidSet.has(h.id)) fail('linkHandlers.id 不能重复');
+          hidSet.add(h.id);
+        }
+      }
+    }
+
+    /* ---- src/ 源码约束 ---- */
+    var srcBytes = 0, srcCount = 0;
+    for(var fi = 0; fi < entries.length; fi++){
+      var f = entries[fi];
+      if(f.path.indexOf('src/') !== 0) continue;
+      var ext = (f.path.split('.').pop() || '').toLowerCase();
+      if(['js','mjs','json'].indexOf(ext) < 0) fail('src/ 内只能放 .js、.mjs 或 .json 文件：' + f.path);
+      if(f.size > LIMITS.MAX_MODULE) fail('单个模块超过 2 MiB 上限：' + f.path);
+      srcCount++;
+      srcBytes += f.size;
+      decodeUtf8Strict(f.data, f.path);
+      if(ext === 'json'){
+        try { JSON.parse(new TextDecoder('utf-8').decode(f.data).replace(/^\uFEFF/, '')); }
+        catch(e){ fail('JSON 模块格式错误：' + f.path); }
+      }
+    }
+    if(srcCount > LIMITS.MAX_MODULES) fail('src/ 模块数量超过 ' + LIMITS.MAX_MODULES + ' 个上限');
+    if(srcBytes > LIMITS.MAX_SRC_TOTAL) fail('src/ 源码总大小超过 16 MiB 上限');
+
+    /* ---- 无关文件提示 & README ---- */
+    var warnings = [];
+    for(var wi = 0; wi < entries.length; wi++){
+      var wp = entries[wi].path, top = wp.split('/')[0];
+      if(wp === 'manifest.json' || wp === 'README.md' || wp === 'LICENSE' || top === 'src' || top === 'res') continue;
+      warnings.push('已忽略包内无关文件：' + wp);
+    }
+    var readme = null;
+    var rf = fileMap.get('README.md');
+    if(rf){
+      if(rf.size > LIMITS.MAX_README){
+        warnings.push('README.md 超过 1 MiB，无法显示说明（不影响安装）');
+      } else {
+        try {
+          var rt = new TextDecoder('utf-8', {fatal: true}).decode(rf.data);
+          if(rt.trim()) readme = rt;
+        } catch(e){
+          warnings.push('README.md 不是有效的 UTF-8 文本，无法显示说明（不影响安装）');
+        }
+      }
+    }
+
+    var expandedSize = 0;
+    for(var ei = 0; ei < entries.length; ei++) expandedSize += entries[ei].size;
+
+    return {
+      _isPkg: true,
+      manifest: manifest,
+      name: resolveName(manifest),
+      iconPath: iconPath,
+      readme: readme,
+      warnings: warnings,
+      files: entries.map(function(e){ return {path: e.path, size: e.size, data: e.data}; }),
+      packageSize: bytes.byteLength,
+      expandedSize: expandedSize,
+      source: meta.source === 'url' ? 'url' : 'local',
+      sourceUrl: meta.sourceUrl || null,
+      fileName: meta.fileName || null
+    };
+  });
+}
+
+/* ===================== URL 下载 ===================== */
+function fetchBytes(url, onProgress){
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 45000);
+  return fetch(url, {signal: ctrl.signal, cache: 'no-store', redirect: 'follow'}).then(function(res){
+    if(!res.ok) throw new Error('服务器返回 HTTP ' + res.status);
+    var total = Number(res.headers.get('content-length')) || 0;
+    if(!res.body){
+      return res.arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+    }
+    var reader = res.body.getReader();
+    var chunks = [], got = 0;
+    function pump(){
+      return reader.read().then(function(r){
+        if(r.done){
+          var out = new Uint8Array(got), off = 0;
+          for(var i = 0; i < chunks.length; i++){ out.set(chunks[i], off); off += chunks[i].byteLength; }
+          return out;
+        }
+        got += r.value.byteLength;
+        if(got > LIMITS.MAX_PACKAGE){
+          try { reader.cancel(); } catch(e){}
+          throw new KodError('安装包超过 256 MiB 上限');
+        }
+        chunks.push(r.value);
+        if(onProgress) onProgress(got, total);
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(err){
+    if(err instanceof KodError) throw err;
+    if(err && err.name === 'AbortError') throw new Error('请求超时');
+    throw err || new Error('网络或跨域限制');
+  }).finally(function(){
+    clearTimeout(timer);
+  });
+}
+function downloadKod(url, onProgress){
+  var attempts = [
+    {url: url, direct: true},
+    {url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)},
+    {url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)}
+  ];
+  var lastErr = null;
+  function step(i){
+    if(i >= attempts.length){
+      var msg = '下载失败：无法访问该地址（可能是网络问题，或服务器不允许跨域读取）';
+      if(lastErr && lastErr.message) msg += '\n' + lastErr.message;
+      throw new KodError(msg);
+    }
+    return fetchBytes(attempts[i].url, onProgress).catch(function(err){
+      if(err instanceof KodError) throw err;
+      lastErr = err;
+      return step(i + 1);
+    });
+  }
+  return step(0);
+}
+
+/* ===================== Markdown 渲染 ===================== */
+function resolveReadmeImage(ref, item){
+  if(!item || !item.files) return null;
+  var s = String(ref || '').trim();
+  try { s = decodeURIComponent(s); } catch(e){}
+  s = s.replace(/\\/g, '/');
+  if(s.indexOf('@res/') === 0) s = s.slice(1);
+  else if(s.indexOf('./res/') === 0) s = s.slice(2);
+  else if(s.indexOf('res/') !== 0) return null;
+  var segs = s.split('/');
+  if(segs.length < 2 || segs[0] !== 'res') return null;
+  for(var i = 0; i < segs.length; i++) if(!segs[i] || segs[i] === '.' || segs[i] === '..') return null;
+  if(!item.files.some(function(f){ return f.path === s; })) return null;
+  return s;
+}
+function inlineMd(text, item){
+  var s = esc(text);
+  s = s.replace(/`([^`]+)`/g, function(m, c){ return '<code>' + c + '</code>'; });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(m, alt, src){
+    var ref = String(src).trim().split(/\s+/)[0];
+    var p = resolveReadmeImage(ref, item);
+    if(p){
+      var u = fileUrl(item, p);
+      if(u) return '<img class="md-img" alt="' + alt + '" src="' + esc(u) + '" loading="lazy">';
+    }
+    return alt ? '<span class="md-img-alt">[图片：' + alt + ']</span>' : '';
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, txt, href){
+    if(/^https?:\/\//i.test(href)) return '<a class="md-a" href="' + href + '" target="_blank" rel="noopener noreferrer">' + txt + '</a>';
+    return txt;
+  });
+  return s;
+}
+function mdToHtml(md, item){
+  if(!md) return '';
+  var lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+  var html = '', inCode = false, codeBuf = [], listMode = '', para = [];
+  function flushPara(){ if(para.length){ html += '<p>' + inlineMd(para.join(' '), item) + '</p>'; para = []; } }
+  function closeList(){ if(listMode){ html += listMode === 'ol' ? '</ol>' : '</ul>'; listMode = ''; } }
+  for(var i = 0; i < lines.length; i++){
+    var raw = lines[i];
+    if(/^\s*```/.test(raw)){
+      if(inCode){ html += '<pre class="md-code"><code>' + esc(codeBuf.join('\n')) + '</code></pre>'; codeBuf = []; inCode = false; }
+      else { flushPara(); closeList(); inCode = true; }
+      continue;
+    }
+    if(inCode){ codeBuf.push(raw); continue; }
+    var t = raw.trim();
+    if(!t){ flushPara(); closeList(); continue; }
+    var m;
+    if((m = t.match(/^(#{1,6})\s+(.*?)\s*#*$/))){
+      flushPara(); closeList();
+      var lv = Math.min(m[1].length, 4);
+      html += '<div class="md-h md-h' + lv + '">' + inlineMd(m[2], item) + '</div>';
+      continue;
+    }
+    if(/^([-*_])(\s*\1){2,}\s*$/.test(t)){ flushPara(); closeList(); html += '<hr class="md-hr">'; continue; }
+    if((m = t.match(/^[-*+]\s+(.*)$/))){
+      flushPara();
+      if(listMode !== 'ul'){ closeList(); html += '<ul class="md-ul">'; listMode = 'ul'; }
+      html += '<li>' + inlineMd(m[1], item) + '</li>';
+      continue;
+    }
+    if((m = t.match(/^\d+[.)]\s+(.*)$/))){
+      flushPara();
+      if(listMode !== 'ol'){ closeList(); html += '<ol class="md-ol">'; listMode = 'ol'; }
+      html += '<li>' + inlineMd(m[1], item) + '</li>';
+      continue;
+    }
+    if((m = t.match(/^>\s?(.*)$/))){ flushPara(); closeList(); html += '<blockquote class="md-q">' + inlineMd(m[1], item) + '</blockquote>'; continue; }
+    para.push(t);
+  }
+  if(inCode && codeBuf.length) html += '<pre class="md-code"><code>' + esc(codeBuf.join('\n')) + '</code></pre>';
+  flushPara(); closeList();
+  return html;
+}
+
+/* ===================== 我的空间 / 详情 / 文件 ===================== */
+function iconBlock(item, circleClass, wrapperClass){
+  var wrap = wrapperClass || '';
+  var cls = 'icon-circle ' + (circleClass || '');
+  var inner = iconInner(item);
+  if(!wrap) return '<div class="' + cls + '">' + inner + '</div>';
+  return '<div class="' + wrap + '"><div class="' + cls + '">' + inner + '</div></div>';
+}
+function sourceTextOf(rec){
+  if(rec.source === 'url') return 'URL 包地址' + (rec.sourceUrl ? ' · ' + shortUrl(rec.sourceUrl) : '');
+  return '本地包' + (rec.fileName ? ' · ' + rec.fileName : '');
+}
+
+/* ===================== 弹层 HTML ===================== */
+function urlSheetHtml(m){
+  var busy = !!m.busy;
+  var status = '';
+  if(busy){
+    status = '<span class="spinner sm"></span><span id="urlStatusText">' + esc(m.status || '正在下载安装包…') + '</span>';
+  } else if(m.error){
+    status = '<div class="err">' + esc(m.error) + '</div>';
+  }
+  return '<div class="sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-title">URL 包地址</div>' +
+    '<div class="sheet-desc">粘贴 .kod 安装包的直链地址，下载并校验通过后会弹出安装确认。</div>' +
+    '<div class="field"><input id="urlInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com/app.kod" value="' + esc(m.value || '') + '"' + (busy ? ' disabled' : '') + '></div>' +
+    (busy ? '<div class="bar" id="urlBar" hidden><i id="urlBarFill"></i></div>' : '') +
+    '<div class="status-line" id="urlStatus">' + status + '</div>' +
+    '<div class="sheet-actions">' +
+      '<button type="button" class="btn ghost" data-action="close-modal"' + (busy ? ' disabled' : '') + '>取消</button>' +
+      '<button type="button" class="btn primary" data-action="submit-url"' + (busy ? ' disabled' : '') + '>' + (busy ? '<span class="spinner sm light"></span>导入中…' : '导入') + '</button>' +
+    '</div>' +
+  '</div>';
+}
+function confirmSheetHtml(m){
+  var pkg = m.pkg, man = pkg.manifest, ex = m.existing, busy = !!m.busy;
+  var isUpdate = !!(ex && man.versionCode > ex.manifest.versionCode);
+  var label = busy ? '<span class="spinner sm light"></span>正在安装…' : (ex ? (isUpdate ? '更新' : '覆盖安装') : '安装');
+  var readmeHtml = pkg.readme ? mdToHtml(pkg.readme, pkg) : '<div class="muted">暂无应用说明</div>';
+  var notice = '';
+  if(ex){
+    notice = '<div class="notice">已安装 v' + esc(ex.manifest.versionName) + ' (' + ex.manifest.versionCode + ')，将' +
+      (isUpdate ? '更新' : '覆盖安装') + '为 v' + esc(man.versionName) + ' (' + man.versionCode + ')，应用数据保留。</div>';
+  }
+  var warnings = (pkg.warnings && pkg.warnings.length)
+    ? '<div class="warns">' + pkg.warnings.map(function(w){ return '<div>· ' + esc(w) + '</div>'; }).join('') + '</div>' : '';
+  var srcLabel = pkg.source === 'url' ? 'URL 包地址' + (pkg.sourceUrl ? ' · ' + shortUrl(pkg.sourceUrl) : '') : ('本地包' + (pkg.fileName ? ' · ' + pkg.fileName : ''));
+  return '<div class="sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-title">安装确认</div>' +
+    '<div class="hero">' +
+      '<div class="app-icon">' + iconBlock(pkg, 'lg', '') + '</div>' +
+      '<div class="hero-info">' +
+        '<div class="hero-name">' + esc(pkg.name) + '</div>' +
+        '<div class="hero-sub">版本 ' + esc(man.versionName) + '（' + man.versionCode + '）</div>' +
+        '<div class="hero-sub">' + fmtBytes(pkg.packageSize) + ' · ' + pkg.files.length + ' 个文件 · 展开 ' + fmtBytes(pkg.expandedSize) + '</div>' +
+      '</div>' +
+    '</div>' +
+    notice + warnings +
+    '<div class="info-box">' +
+      '<div class="kv"><span>应用 ID</span><b>' + esc(man.id) + '</b></div>' +
+      '<div class="kv"><span>最低 API</span><b>API ' + man.minApiVersion + '（当前宿主 API ' + HOST_API_VERSION + '）</b></div>' +
+      '<div class="kv"><span>来源</span><b>' + esc(srcLabel) + '</b></div>' +
+    '</div>' +
+    '<div class="section-title">应用说明</div>' +
+    '<div class="readme-box md">' + readmeHtml + '</div>' +
+    (m.error ? '<div class="err" style="margin-top:12px">' + esc(m.error) + '</div>' : '') +
+    '<div class="sheet-actions">' +
+      '<button type="button" class="btn ghost" data-action="close-modal"' + (busy ? ' disabled' : '') + '>取消</button>' +
+      '<button type="button" class="btn primary" data-action="install-confirm"' + (busy ? ' disabled' : '') + '>' + label + '</button>' +
+    '</div>' +
+  '</div>';
+}
+function errorSheetHtml(m){
+  return '<div class="sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-title">' + esc(m.title || '出错了') + '</div>' +
+    '<div class="err-box">' + esc(m.message || '') + '</div>' +
+    '<div class="sheet-actions"><button type="button" class="btn primary" data-action="close-modal">知道了</button></div>' +
+  '</div>';
+}
+function myspaceSheetHtml(){
+  var total = 0;
+  S.apps.forEach(function(r){ total += r.expandedSize || 0; });
+  var list;
+  if(!S.apps.length){
+    list = '<div class="empty">还没有导入应用<br><span>回到 Space 页点击「添加应用」，通过 URL 包地址或本地包选择导入 .kod 安装包。</span></div>';
+  } else {
+    list = S.apps.map(function(rec){
+      return '<div class="app-row" role="button" tabindex="0" data-action="open-app" data-id="' + esc(rec.id) + '">' +
+        iconBlock(rec, 'md', '') +
+        '<div class="app-row-info">' +
+          '<div class="app-row-name">' + esc(rec.name) + '</div>' +
+          '<div class="app-row-meta">v' + esc(rec.manifest.versionName) + ' (' + rec.manifest.versionCode + ') · ' + fmtBytes(rec.packageSize) + '</div>' +
+        '</div>' +
+        '<button type="button" class="link-danger" data-action="uninstall" data-id="' + esc(rec.id) + '">卸载</button>' +
+      '</div>';
+    }).join('');
+  }
+  return '<div class="sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-head"><div class="sheet-title">我的空间</div><button type="button" class="close-btn" data-action="close-modal" aria-label="关闭">' + ICON_X + '</button></div>' +
+    '<div class="ms-summary">' +
+      '<div class="ms-stat"><b>' + S.apps.length + '</b><span>已安装应用</span></div>' +
+      '<div class="ms-stat"><b>' + fmtBytes(total) + '</b><span>占用空间</span></div>' +
+    '</div>' +
+    list +
+    '<div class="hint">再次导入相同应用 ID 的 .kod 会作为更新覆盖安装（保留应用数据）；卸载会删除该应用的安装包与私有数据。</div>' +
+  '</div>';
+}
+function detailSheetHtml(rec){
+  var man = rec.manifest;
+  var entryPath = man.runtime ? packageRefToPath(man.runtime.entry) : null;
+  var readmeHtml = rec.readme ? mdToHtml(rec.readme, rec) : '<div class="muted">暂无应用说明</div>';
+  var files = rec.files.slice().sort(function(a, b){ return a.path < b.path ? -1 : (a.path > b.path ? 1 : 0); });
+  var filesHtml = files.map(function(f){
+    var isEntry = f.path === entryPath;
+    return '<button type="button" class="file-row" data-action="view-file" data-id="' + esc(rec.id) + '" data-path="' + esc(f.path) + '">' +
+      '<span class="file-name">' + esc(f.path) + '</span>' + (isEntry ? '<span class="badge">入口</span>' : '') +
+      '<span class="file-size">' + fmtBytes(f.size) + '</span></button>';
+  }).join('');
+  return '<div class="sheet sheet-tall">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-head"><div class="sheet-title">应用详情</div><button type="button" class="close-btn" data-action="close-modal" aria-label="关闭">' + ICON_X + '</button></div>' +
+    '<div class="hero">' +
+      '<div class="app-icon">' + iconBlock(rec, 'lg', '') + '</div>' +
+      '<div class="hero-info">' +
+        '<div class="hero-name">' + esc(rec.name) + '</div>' +
+        '<div class="hero-sub">版本 ' + esc(man.versionName) + '（' + man.versionCode + '）</div>' +
+        '<div class="hero-sub">' + fmtBytes(rec.packageSize) + ' · ' + rec.files.length + ' 个文件</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="file-actions">' +
+      '<button type="button" class="btn primary sm" data-action="launch-app" data-id="' + esc(rec.id) + '">打开应用</button>' +
+      '<button type="button" class="btn danger sm" data-action="uninstall" data-id="' + esc(rec.id) + '">卸载</button>' +
+    '</div>' +
+    (entryPath ? '<div class="file-actions"><button type="button" class="btn ghost sm" style="flex:1" data-action="view-file" data-id="' + esc(rec.id) + '" data-path="' + esc(entryPath) + '">查看入口源码</button></div>' : '') +
+    '<div class="info-box">' +
+      '<div class="kv"><span>应用 ID</span><b>' + esc(man.id) + '</b></div>' +
+      '<div class="kv"><span>展开后大小</span><b>' + fmtBytes(rec.expandedSize) + '</b></div>' +
+      '<div class="kv"><span>最低 API</span><b>API ' + man.minApiVersion + '</b></div>' +
+      '<div class="kv"><span>来源</span><b>' + esc(sourceTextOf(rec)) + '</b></div>' +
+      '<div class="kv"><span>安装时间</span><b>' + fmtTime(rec.updatedAt || rec.installedAt) + '</b></div>' +
+    '</div>' +
+    '<div class="section-title">应用说明</div>' +
+    '<div class="readme-box md">' + readmeHtml + '</div>' +
+    '<div class="section-title">包内文件 <span class="count">' + files.length + '</span></div>' +
+    '<div class="file-list">' + filesHtml + '</div>' +
+    '<div class="hint">这是按 Kodet 开发文档实现的导入与管理壳：.kod 内 JS 的实际运行由 Kodet 宿主提供 @kodet/core、@kodet/content 运行时；本页负责导入、校验、存储与包查看。</div>' +
+  '</div>';
+}
+function fileSheetHtml(rec, m){
+  var f = rec.files.filter(function(x){ return x.path === m.path; })[0];
+  if(!f) return '';
+  var entryPath = rec.manifest.runtime ? packageRefToPath(rec.manifest.runtime.entry) : null;
+  var isEntry = m.path === entryPath;
+  var ext = (m.path.split('.').pop() || '').toLowerCase();
+  var body;
+  if(mimeOf(m.path) && ext !== 'svg'){
+    var u = fileUrl(rec, m.path);
+    body = '<div class="img-preview">' + (u ? '<img src="' + esc(u) + '" alt="">' : '') + '</div>';
+  } else if(TEXT_EXT.indexOf(ext) >= 0){
+    var text = new TextDecoder('utf-8', {fatal: false}).decode(f.data);
+    var truncated = text.length > 120000;
+    if(truncated) text = text.slice(0, 120000);
+    body = '<pre class="code-view">' + esc(text) + (truncated ? '\n\n…（内容较长，已截断预览）' : '') + '</pre>';
+  } else {
+    body = '<div class="err-box" style="background:#f7f7f7;color:#666">二进制文件，暂不支持预览（' + fmtBytes(f.size) + '）</div>';
+  }
+  return '<div class="sheet sheet-tall">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-head">' +
+      '<button type="button" class="back-btn" data-action="view-file-back" data-id="' + esc(rec.id) + '" aria-label="返回">' + ICON_BACK + '</button>' +
+      '<div class="sheet-title small">' + esc(m.path.split('/').pop()) + (isEntry ? ' <span class="badge">入口</span>' : '') + '</div>' +
+      '<button type="button" class="close-btn" data-action="close-modal" aria-label="关闭">' + ICON_X + '</button>' +
+    '</div>' +
+    '<div class="file-path">' + esc(m.path) + ' · ' + fmtBytes(f.size) + '</div>' +
+    body +
+  '</div>';
+}
+function uninstallSheetHtml(m){
+  var rec = S.apps.filter(function(a){ return a.id === m.id; })[0];
+  if(!rec) return '';
+  return '<div class="sheet">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-title">卸载「' + esc(rec.name) + '」？</div>' +
+    '<div class="sheet-desc">会删除这个应用的安装包与它保存的私有数据，之后可以重新导入同一个 .kod 安装。</div>' +
+    '<div class="sheet-actions">' +
+      '<button type="button" class="btn ghost" data-action="close-modal">取消</button>' +
+      '<button type="button" class="btn danger-solid" data-action="confirm-uninstall" data-id="' + esc(rec.id) + '" data-from="' + esc(m.from || '') + '">卸载</button>' +
+    '</div>' +
+  '</div>';
+}
+function aboutSheetHtml(){
+  return '<div class="sheet sheet-tall">' +
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-head"><div class="sheet-title">Kodet 与 .kod 包</div><button type="button" class="close-btn" data-action="close-modal" aria-label="关闭">' + ICON_X + '</button></div>' +
+    '<div class="md about-md">' +
+      '<p><strong>.kod 是什么</strong>：本质是一个标准 ZIP 压缩包，归档根目录直接放着 <code>manifest.json</code>、<code>src/</code>（ES Module 源码）和 <code>res/</code>（图标等资源），还可以带 <code>README.md</code>、<code>LICENSE</code>。清单里声明应用身份 <code>id</code>、名称、版本、入口 <code>@src/main.js</code>、最低 API <code>minApiVersion</code> 等。</p>' +
+      '<p><strong>Space 的导入流程</strong></p>' +
+      '<ol class="md-ol">' +
+        '<li>读取字节：<strong>URL 包地址</strong>下载安装包，或<strong>本地包选择</strong>读取手机里的 .kod 文件；</li>' +
+        '<li>解压并按 Kodet 规范校验：ZIP 结构、文件数量与大小上限、manifest 必填字段、入口与资源是否存在、UTF-8 编码、CRC32；</li>' +
+        '<li>解析图标、名称与版本，弹出安装确认；</li>' +
+        '<li>按 <code>manifest.id</code> 保存到本机 IndexedDB：同 ID 再次导入会替换代码与资源并保留数据，卸载则清除。</li>' +
+      '</ol>' +
+      '<p><strong>宿主能力</strong>：包里的 JS 由 Kodet 宿主运行时执行，宿主提供 <code>@kodet/core</code>（网络、存储、文件、加密等）与 <code>@kodet/content</code>（页面、组件、详情、播放、阅读）。本页是按 Kodet 开发文档（flome.cool/kodet）做的 Space 界面仿制与导入/管理壳，宿主协议 API ' + HOST_API_VERSION + '；网页壳本身不执行安装包里的 JS。</p>' +
+    '</div>' +
+    '<div class="sheet-actions"><button type="button" class="btn primary" data-action="close-modal">知道了</button></div>' +
+  '</div>';
+}
+
+/* ===================== 渲染 ===================== */
+function renderGrid(){
+  var parts = [];
+  parts.push(
+    '<button type="button" class="tile" id="tile-add" data-action="open-add-menu">' +
+      '<div class="tile-box"><div class="tile-circle"><svg class="plus-ico" viewBox="0 0 24 24" fill="none" stroke="#a6a6a6" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>' +
+      '<div class="tile-label">添加应用</div>' +
+    '</button>'
+  );
+  parts.push(
+    '<button type="button" class="tile" data-action="open-myspace">' +
+      '<div class="tile-box"><div class="tile-circle"><svg viewBox="0 0 24 24" width="27" height="27"><rect x="5" y="11" width="3.6" height="8" rx="1.8" fill="#c9c9c9"/><rect x="10.2" y="5" width="3.6" height="14" rx="1.8" fill="#111"/><rect x="15.4" y="11" width="3.6" height="8" rx="1.8" fill="#c9c9c9"/></svg></div></div>' +
+      '<div class="tile-label">我的空间</div>' +
+    '</button>'
+  );
+  S.apps.forEach(function(rec){
+    parts.push(
+      '<button type="button" class="tile" data-action="launch-app" data-id="' + esc(rec.id) + '">' +
+        '<div class="tile-box"><div class="tile-circle">' + iconInner(rec) + '</div></div>' +
+        '<div class="tile-label">' + esc(rec.name) + '</div>' +
+      '</button>'
+    );
+  });
+  gridEl.innerHTML = parts.join('');
+  if(S.menuOpen) closeAddMenu();
+}
+function renderModal(){
+  var m = S.modal;
+  if(!m){ modalRoot.hidden = true; modalRoot.innerHTML = ''; return; }
+  var sheet = '';
+  if(m.type === 'url') sheet = urlSheetHtml(m);
+  else if(m.type === 'confirm') sheet = confirmSheetHtml(m);
+  else if(m.type === 'error') sheet = errorSheetHtml(m);
+  else if(m.type === 'myspace') sheet = myspaceSheetHtml();
+  else if(m.type === 'about') sheet = aboutSheetHtml();
+  else if(m.type === 'uninstall') sheet = uninstallSheetHtml(m);
+  else if(m.type === 'detail'){
+    var rec = S.apps.filter(function(a){ return a.id === m.id; })[0];
+    if(!rec){ S.modal = null; modalRoot.hidden = true; modalRoot.innerHTML = ''; return; }
+    sheet = detailSheetHtml(rec);
+  } else if(m.type === 'file'){
+    var rec2 = S.apps.filter(function(a){ return a.id === m.id; })[0];
+    if(!rec2){ S.modal = null; modalRoot.hidden = true; modalRoot.innerHTML = ''; return; }
+    sheet = fileSheetHtml(rec2, m);
+  }
+  if(!sheet){ modalRoot.hidden = true; modalRoot.innerHTML = ''; return; }
+  modalRoot.hidden = false;
+  modalRoot.innerHTML = '<div class="modal"><div class="modal-backdrop" data-action="close-modal"></div>' + sheet + '</div>';
+}
+
+/* ===================== 菜单 / 弹层控制 ===================== */
+function openAddMenu(){
+  var box = document.querySelector('#tile-add .tile-box');
+  var label = document.querySelector('#tile-add .tile-label');
+  if(!box || !label) return;
+  var ar = appEl.getBoundingClientRect();
+  var br = box.getBoundingClientRect();
+  var lr = label.getBoundingClientRect();
+  var menu = $('#menu');
+  menu.hidden = false;
+  var left = br.left - ar.left;
+  left = Math.max(12, Math.min(left, ar.width - menu.offsetWidth - 12));
+  menu.style.left = left + 'px';
+  menu.style.top = Math.max(8, lr.bottom - ar.top + 18) + 'px';
+  $('#dim').hidden = false;
+  S.menuOpen = true;
+}
+function closeAddMenu(){
+  if(!S.menuOpen) return;
+  S.menuOpen = false;
+  var menu = $('#menu'); if(menu) menu.hidden = true;
+  var dim = $('#dim'); if(dim) dim.hidden = true;
+}
+function closeModal(){
+  if(S.modal && S.modal.busy) return;
+  if(S.modal && S.modal.pkg) revokePkgUrls(S.modal.pkg);
+  S.modal = null;
+  renderModal();
+}
+function showLoading(text){
+  S.loading = true;
+  $('#loadingText').textContent = text || '处理中…';
+  $('#loading').hidden = false;
+}
+function hideLoading(){
+  S.loading = false;
+  $('#loading').hidden = true;
+}
+function toast(msg){
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1900);
+}
+function showError(title, message){
+  S.modal = {type: 'error', title: title || '出错了', message: message || ''};
+  renderModal();
+}
+
+/* ===================== 导入流程 ===================== */
+function focusUrl(){
+  setTimeout(function(){
+    var inp = document.getElementById('urlInput');
+    if(inp) try { inp.focus(); } catch(e){}
+  }, 50);
+}
+function openUrlSheet(){
+  S.modal = {type: 'url', value: '', error: '', busy: false, status: ''};
+  renderModal();
+  focusUrl();
+}
+function updateUrlProgress(got, total){
+  var t = document.getElementById('urlStatusText');
+  if(!t) return;
+  var s = '正在下载安装包… ' + fmtBytes(got);
+  if(total){
+    var pct = Math.min(100, Math.round(got / total * 100));
+    s += ' / ' + fmtBytes(total) + '（' + pct + '%）';
+    var fill = document.getElementById('urlBarFill');
+    var bar = document.getElementById('urlBar');
+    if(bar) bar.hidden = false;
+    if(fill) fill.style.width = pct + '%';
+  }
+  t.textContent = s;
+}
+function startUrlImport(){
+  var m = S.modal;
+  if(!m || m.type !== 'url' || m.busy) return;
+  var raw = String(m.value || '').trim();
+  if(!raw){ m.error = '请输入安装包地址'; renderModal(); focusUrl(); return; }
+  var parsed;
+  try { parsed = new URL(raw); } catch(e){ m.error = '地址格式不正确，需要以 http:// 或 https:// 开头'; renderModal(); focusUrl(); return; }
+  if(parsed.protocol !== 'http:' && parsed.protocol !== 'https:'){
+    m.error = '只支持 http:// 或 https:// 地址'; renderModal(); focusUrl(); return;
+  }
+  m.error = ''; m.busy = true; m.status = '正在下载安装包…';
+  renderModal();
+  downloadKod(raw, updateUrlProgress).then(function(bytes){
+    if(S.modal !== m) return null;
+    var st = document.getElementById('urlStatusText');
+    if(st) st.textContent = '正在校验安装包…';
+    return parseKod(bytes, {source: 'url', sourceUrl: raw});
+  }).then(function(pkg){
+    if(!pkg || S.modal !== m) { if(pkg) revokePkgUrls(pkg); return; }
+    S.modal = {type: 'confirm', pkg: pkg, existing: S.apps.filter(function(a){ return a.id === pkg.manifest.id; })[0] || null, busy: false, error: ''};
+    renderModal();
+  }).catch(function(err){
+    if(S.modal !== m) return;
+    m.busy = false;
+    m.error = (err && err.message) ? err.message : '导入失败';
+    renderModal();
+    focusUrl();
+  });
+}
+function importLocalFile(f){
+  if(f.size > LIMITS.MAX_PACKAGE){ showError('无法安装', '安装包超过 256 MiB 上限'); return; }
+  showLoading('正在读取安装包…');
+  f.arrayBuffer().then(function(ab){
+    $('#loadingText').textContent = '正在校验安装包…';
+    return parseKod(new Uint8Array(ab), {source: 'local', fileName: f.name});
+  }).then(function(pkg){
+    hideLoading();
+    S.modal = {type: 'confirm', pkg: pkg, existing: S.apps.filter(function(a){ return a.id === pkg.manifest.id; })[0] || null, busy: false, error: ''};
+    renderModal();
+  }).catch(function(err){
+    hideLoading();
+    showError('无法安装', (err && err.message) ? err.message : String(err));
+  });
+}
+function buildRecord(pkg, existing){
+  var now = Date.now();
+  return {
+    id: pkg.manifest.id,
+    manifest: pkg.manifest,
+    name: pkg.name,
+    readme: pkg.readme || null,
+    source: pkg.source || 'local',
+    sourceUrl: pkg.sourceUrl || null,
+    fileName: pkg.fileName || null,
+    installedAt: existing ? existing.installedAt : now,
+    updatedAt: now,
+    packageSize: pkg.packageSize,
+    expandedSize: pkg.expandedSize,
+    files: pkg.files.map(function(f){ return {path: f.path, size: f.size, data: f.data}; })
+  };
+}
+function doInstall(){
+  var m = S.modal;
+  if(!m || m.type !== 'confirm' || m.busy) return;
+  m.busy = true; m.error = '';
+  renderModal();
+  var pkg = m.pkg, existing = m.existing;
+  var rec;
+  try { rec = buildRecord(pkg, existing); }
+  catch(e){ m.busy = false; m.error = '安装失败：' + (e && e.message || e); renderModal(); return; }
+  dbPutApp(rec).then(function(){
+    revokeRecordUrls(rec.id);
+    return refreshApps();
+  }).then(function(){
+    S.modal = null;
+    revokePkgUrls(pkg);
+    renderModal();
+    renderGrid();
+    toast((existing ? '已更新' : '已安装') + '「' + rec.name + '」');
+  }).catch(function(err){
+    if(S.modal !== m) return;
+    m.busy = false;
+    var msg = (err && err.name === 'QuotaExceededError') ? '本机存储空间不足，无法保存该应用' : ((err && err.message) ? err.message : '未知错误');
+    m.error = '安装失败：' + msg;
+    renderModal();
+  });
+}
+function doUninstall(id, from){
+  dbDeleteApp(id).then(function(){
+    revokeRecordUrls(id);
+    return refreshApps();
+  }).then(function(){
+    S.modal = from === 'myspace' ? {type: 'myspace'} : null;
+    renderGrid();
+    renderModal();
+    toast('已卸载');
+  }).catch(function(err){
+    showError('卸载失败', (err && err.message) ? err.message : String(err));
+  });
+}
+
+/* ===================== 分享 ===================== */
+function doShare(){
+  var url = '';
+  try { url = location.href; } catch(e){}
+  if(navigator.share){
+    navigator.share({title: 'Space', url: url}).catch(function(){});
+    return;
+  }
+  if(navigator.clipboard && url){
+    navigator.clipboard.writeText(url).then(function(){ toast('链接已复制'); }).catch(function(){ toast('复制失败，请从地址栏复制'); });
+  } else {
+    toast('当前环境不支持分享');
+  }
+}
+
+function launchApp(id){
+  closeAddMenu();
+  if(!id) return;
+  location.href = 'runtime.html?id=' + encodeURIComponent(id);
+}
+
+/* ===================== 事件 ===================== */
+document.addEventListener('click', function(e){
+  var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+  if(!el) return;
+  var action = el.getAttribute('data-action');
+  switch(action){
+    case 'open-add-menu': openAddMenu(); break;
+    case 'close-menu': closeAddMenu(); break;
+    case 'open-url': closeAddMenu(); openUrlSheet(); break;
+    case 'pick-local': closeAddMenu(); (function(){ var i = $('#fileInput'); i.value = ''; i.click(); })(); break;
+    case 'open-myspace': closeAddMenu(); S.modal = {type: 'myspace'}; renderModal(); break;
+    case 'open-about': closeAddMenu(); S.modal = {type: 'about'}; renderModal(); break;
+    case 'share': doShare(); break;
+    case 'launch-app': launchApp(el.getAttribute('data-id')); break;
+    case 'open-app': {
+      closeAddMenu();
+      var id = el.getAttribute('data-id');
+      if(id){ S.modal = {type: 'detail', id: id}; renderModal(); }
+      break;
+    }
+    case 'close-modal': closeModal(); break;
+    case 'submit-url': startUrlImport(); break;
+    case 'install-confirm': doInstall(); break;
+    case 'uninstall': {
+      var uid = el.getAttribute('data-id');
+      var cur = S.modal;
+      var from = cur && cur.type === 'myspace' ? 'myspace' : (cur && cur.type === 'detail' ? 'detail' : '');
+      if(uid){ S.modal = {type: 'uninstall', id: uid, from: from}; renderModal(); }
+      break;
+    }
+    case 'confirm-uninstall': doUninstall(el.getAttribute('data-id'), el.getAttribute('data-from') || ''); break;
+    case 'view-file': S.modal = {type: 'file', id: el.getAttribute('data-id'), path: el.getAttribute('data-path')}; renderModal(); break;
+    case 'view-file-back': S.modal = {type: 'detail', id: el.getAttribute('data-id')}; renderModal(); break;
+  }
+});
+document.addEventListener('input', function(e){
+  if(e.target && e.target.id === 'urlInput' && S.modal && S.modal.type === 'url'){
+    S.modal.value = e.target.value;
+  }
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && e.target && e.target.id === 'urlInput'){
+    e.preventDefault();
+    startUrlImport();
+  }
+});
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id === 'fileInput'){
+    var input = e.target;
+    var f = input.files && input.files[0];
+    input.value = '';
+    if(f) importLocalFile(f);
+  }
+});
+window.addEventListener('resize', function(){ closeAddMenu(); });
+
+/* ===================== 启动 ===================== */
+initDB().then(refreshApps).then(function(){
+  renderGrid();
+  if(!db){
+    setTimeout(function(){ toast('当前环境无法使用本地存储，刷新后已导入的应用会丢失'); }, 500);
+  }
+}).catch(function(){
+  renderGrid();
+});
+
+/* 调试 / 自测入口 */
+window.SpaceApp = {
+  state: S,
+  parseKod: parseKod,
+  downloadKod: downloadKod,
+  importLocalFile: importLocalFile,
+  openUrlSheet: openUrlSheet,
+  startUrlImport: startUrlImport,
+  refreshApps: refreshApps,
+  dbAllApps: dbAllApps,
+  dbPutApp: dbPutApp,
+  dbDeleteApp: dbDeleteApp,
+  revokeRecordUrls: revokeRecordUrls,
+  launchApp: launchApp
+};
+})();
+</script>
+</body>
+</html>
